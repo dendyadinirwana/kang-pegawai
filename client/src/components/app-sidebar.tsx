@@ -1,22 +1,16 @@
 import { useLocation, Link } from "wouter";
-import { LayoutDashboard, Users, UserPlus } from "lucide-react";
+import { LayoutDashboard, Users, FolderKanban, FileText } from "lucide-react";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarHeader,
-  SidebarFooter,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
+  SidebarHeader, SidebarFooter,
 } from "@/components/ui/sidebar";
 
 const navItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Employees", url: "/employees", icon: Users },
-  { title: "Add Employee", url: "/employees/new", icon: UserPlus },
+  { title: "Projects", url: "/projects", icon: FolderKanban },
+  { title: "Work Outputs", url: "/outputs", icon: FileText },
 ];
 
 export function AppSidebar() {
@@ -64,7 +58,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="p-4">
-        <p className="text-xs text-muted-foreground">Sprint 1 MVP</p>
+        <p className="text-xs text-muted-foreground">Sprint 2</p>
       </SidebarFooter>
     </Sidebar>
   );

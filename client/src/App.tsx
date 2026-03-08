@@ -10,6 +10,12 @@ import Dashboard from "@/pages/dashboard";
 import EmployeeList from "@/pages/employee-list";
 import EmployeeDetail from "@/pages/employee-detail";
 import EmployeeEdit from "@/pages/employee-edit";
+import ProjectList from "@/pages/project-list";
+import ProjectDetail from "@/pages/project-detail";
+import ProjectEdit from "@/pages/project-edit";
+import WorkOutputList from "@/pages/work-output-list";
+import WorkOutputEdit from "@/pages/work-output-edit";
+import ExperienceEdit from "@/pages/experience-edit";
 
 function Router() {
   return (
@@ -19,6 +25,15 @@ function Router() {
       <Route path="/employees/new" component={EmployeeEdit} />
       <Route path="/employees/:id/edit" component={EmployeeEdit} />
       <Route path="/employees/:id" component={EmployeeDetail} />
+      <Route path="/projects" component={ProjectList} />
+      <Route path="/projects/new" component={ProjectEdit} />
+      <Route path="/projects/:id/edit" component={ProjectEdit} />
+      <Route path="/projects/:id" component={ProjectDetail} />
+      <Route path="/outputs" component={WorkOutputList} />
+      <Route path="/outputs/new" component={WorkOutputEdit} />
+      <Route path="/outputs/:id/edit" component={WorkOutputEdit} />
+      <Route path="/experiences/new" component={ExperienceEdit} />
+      <Route path="/experiences/:id/edit" component={ExperienceEdit} />
       <Route component={NotFound} />
     </Switch>
   );

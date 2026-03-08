@@ -33,6 +33,53 @@ export const employeeSchema = z.object({
 });
 
 export const insertEmployeeSchema = employeeSchema.omit({ id: true });
-
 export type Employee = z.infer<typeof employeeSchema>;
 export type InsertEmployee = z.infer<typeof insertEmployeeSchema>;
+
+export const experienceSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  company: z.string(),
+  role: z.string(),
+  startDate: z.string(),
+  endDate: z.string().optional(),
+  description: z.string(),
+  achievements: z.array(z.string()),
+});
+
+export const insertExperienceSchema = experienceSchema.omit({ id: true });
+export type Experience = z.infer<typeof experienceSchema>;
+export type InsertExperience = z.infer<typeof insertExperienceSchema>;
+
+export const workOutputSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  title: z.string(),
+  category: z.string(),
+  description: z.string(),
+  date: z.string(),
+  projectId: z.string().optional(),
+  attachmentUrl: z.string().optional(),
+  contributionSummary: z.string(),
+});
+
+export const insertWorkOutputSchema = workOutputSchema.omit({ id: true });
+export type WorkOutput = z.infer<typeof workOutputSchema>;
+export type InsertWorkOutput = z.infer<typeof insertWorkOutputSchema>;
+
+export const projectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  startDate: z.string(),
+  endDate: z.string().optional(),
+  status: z.enum(["planning", "active", "on-hold", "completed", "cancelled"]),
+  ownerId: z.string(),
+  memberIds: z.array(z.string()),
+  deliverables: z.array(z.string()),
+  tools: z.array(z.string()),
+});
+
+export const insertProjectSchema = projectSchema.omit({ id: true });
+export type Project = z.infer<typeof projectSchema>;
+export type InsertProject = z.infer<typeof insertProjectSchema>;
