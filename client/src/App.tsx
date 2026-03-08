@@ -16,6 +16,8 @@ import ProjectEdit from "@/pages/project-edit";
 import WorkOutputList from "@/pages/work-output-list";
 import WorkOutputEdit from "@/pages/work-output-edit";
 import ExperienceEdit from "@/pages/experience-edit";
+import AtsCvPreview from "@/pages/ats-cv-preview";
+import ExportCenter from "@/pages/export-center";
 
 function Router() {
   return (
@@ -23,6 +25,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/employees" component={EmployeeList} />
       <Route path="/employees/new" component={EmployeeEdit} />
+      <Route path="/employees/:id/cv" component={AtsCvPreview} />
       <Route path="/employees/:id/edit" component={EmployeeEdit} />
       <Route path="/employees/:id" component={EmployeeDetail} />
       <Route path="/projects" component={ProjectList} />
@@ -34,6 +37,7 @@ function Router() {
       <Route path="/outputs/:id/edit" component={WorkOutputEdit} />
       <Route path="/experiences/new" component={ExperienceEdit} />
       <Route path="/experiences/:id/edit" component={ExperienceEdit} />
+      <Route path="/exports" component={ExportCenter} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -83,3 +83,16 @@ export const projectSchema = z.object({
 export const insertProjectSchema = projectSchema.omit({ id: true });
 export type Project = z.infer<typeof projectSchema>;
 export type InsertProject = z.infer<typeof insertProjectSchema>;
+
+export const exportLogSchema = z.object({
+  id: z.string(),
+  exportType: z.enum(["ats-cv", "employees-xlsx", "projects-xlsx", "work-outputs-xlsx"]),
+  fileName: z.string(),
+  createdAt: z.string(),
+  filtersUsed: z.record(z.string()).optional(),
+  recordCount: z.number(),
+});
+
+export const insertExportLogSchema = exportLogSchema.omit({ id: true });
+export type ExportLog = z.infer<typeof exportLogSchema>;
+export type InsertExportLog = z.infer<typeof insertExportLogSchema>;

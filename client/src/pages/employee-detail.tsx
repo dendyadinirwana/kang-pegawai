@@ -16,7 +16,7 @@ import { motion } from "framer-motion";
 import {
   ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, Building2,
   ExternalLink, GraduationCap, Award, Wrench, Globe, BookOpen, Briefcase,
-  Trash2, FolderKanban, FileText, Trophy, Plus
+  Trash2, FolderKanban, FileText, Trophy, Plus, FileDown
 } from "lucide-react";
 
 function DetailSection({ title, icon: Icon, children, index = 0 }: {
@@ -109,6 +109,7 @@ export default function EmployeeDetail() {
       actions={
         <div className="flex items-center gap-2">
           <Link href="/employees"><Button variant="ghost" size="sm" data-testid="button-back"><ArrowLeft className="w-4 h-4 mr-1" />Back</Button></Link>
+          <Link href={`/employees/${employee.id}/cv`}><Button variant="outline" size="sm" data-testid="button-view-cv"><FileDown className="w-4 h-4 mr-1" />ATS CV</Button></Link>
           <Link href={`/employees/${employee.id}/edit`}><Button size="sm" data-testid="button-edit-employee"><Edit className="w-4 h-4 mr-1" />Edit Profile</Button></Link>
         </div>
       }

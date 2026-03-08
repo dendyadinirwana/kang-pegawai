@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertEmployeeSchema, insertExperienceSchema, insertWorkOutputSchema, insertProjectSchema } from "@shared/schema";
+import * as XLSX from "xlsx";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -103,6 +104,253 @@ export async function registerRoutes(
   app.delete("/api/projects/:id", async (req, res) => {
     if (!(await storage.deleteProject(req.params.id))) return res.status(404).json({ message: "Not found" });
     res.status(204).send();
+  });
+
+  app.get("/api/export-logs", async (_req, res) => { res.json(await storage.getExportLogs()); });
+
+  app.get("/api/exports/employees", async (req, res) => {
+    try {
+      const division = req.query.division as string | undefined;
+      const skill = req.query.skill as string | undefined;
+
+      let employees = await storage.getEmployees();
+      const filtersUsed: Record<string, string> = {};
+
+      if (division && division !== "all") {
+        employees = employees.filter(e => e.division === division);
+        filtersUsed.division = division;
+      }
+      if (skill && skill !== "all") {
+        employees = employees.filter(e => e.skills.some(s => s.toLowerCase() === skill.toLowerCase()));
+        filtersUsed.skill = skill;
+      }
+
+      const rows = employees.map(e => ({
+        "Employee ID": e.employeeId,
+        "Full Name": e.fullName,
+        "Email": e.email,
+        "Phone": e.phone,
+        "Title": e.title,
+        "Division": e.division,
+        "Status": e.employmentStatus,
+        "Work Location": e.workLocation,
+        "Join Date": e.joinDate,
+        "Skills": e.skills.join(", "),
+        "Languages": e.languages.join(", "),
+        "Education": e.education.map(ed => `${ed.degree} - ${ed.institution} (${ed.year})`).join("; "),
+        "Certifications": e.certifications.map(c => `${c.name} - ${c.issuer} (${c.year})`).join("; "),
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const colWidths = Object.keys(rows[0] || {}).map(key => ({ wch: Math.max(key.length, 15) }));
+      ws["!cols"] = colWidths;
+      XLSX.utils.book_append_sheet(wb, ws, "Employees");
+
+      const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+      const filterSuffix = Object.values(filtersUsed).length > 0 ? `_${Object.values(filtersUsed).join("_")}` : "";
+      const fileName = `employees${filterSuffix}_${new Date().toISOString().split("T")[0]}.xlsx`;
+
+      await storage.createExportLog({
+        exportType: "employees-xlsx",
+        fileName,
+        createdAt: new Date().toISOString(),
+        filtersUsed: Object.keys(filtersUsed).length > 0 ? filtersUsed : undefined,
+        recordCount: rows.length,
+      });
+
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+      res.send(Buffer.from(buf));
+    } catch (err) {
+      res.status(500).json({ message: "Export failed" });
+    }
+  });
+
+  app.get("/api/exports/projects", async (_req, res) => {
+    try {
+      const projects = await storage.getProjects();
+      const employees = await storage.getEmployees();
+      const empMap = new Map(employees.map(e => [e.id, e]));
+
+      const rows = projects.map(p => ({
+        "Project Name": p.name,
+        "Description": p.description,
+        "Status": p.status,
+        "Start Date": p.startDate,
+        "End Date": p.endDate || "Ongoing",
+        "Owner": empMap.get(p.ownerId)?.fullName || "Unknown",
+        "Team Members": p.memberIds.map(id => empMap.get(id)?.fullName || "Unknown").join(", "),
+        "Deliverables": p.deliverables.join(", "),
+        "Tools": p.tools.join(", "),
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = Object.keys(rows[0] || {}).map(key => ({ wch: Math.max(key.length, 15) }));
+      XLSX.utils.book_append_sheet(wb, ws, "Projects");
+
+      const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+      const fileName = `projects_${new Date().toISOString().split("T")[0]}.xlsx`;
+
+      await storage.createExportLog({
+        exportType: "projects-xlsx",
+        fileName,
+        createdAt: new Date().toISOString(),
+        recordCount: rows.length,
+      });
+
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+      res.send(Buffer.from(buf));
+    } catch (err) {
+      res.status(500).json({ message: "Export failed" });
+    }
+  });
+
+  app.get("/api/exports/work-outputs", async (_req, res) => {
+    try {
+      const outputs = await storage.getWorkOutputs();
+      const employees = await storage.getEmployees();
+      const projects = await storage.getProjects();
+      const empMap = new Map(employees.map(e => [e.id, e]));
+      const projMap = new Map(projects.map(p => [p.id, p]));
+
+      const rows = outputs.map(o => ({
+        "Title": o.title,
+        "Category": o.category,
+        "Description": o.description,
+        "Date": o.date,
+        "Author": empMap.get(o.employeeId)?.fullName || "Unknown",
+        "Project": o.projectId ? (projMap.get(o.projectId)?.name || "Unknown") : "N/A",
+        "Contribution Summary": o.contributionSummary,
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = Object.keys(rows[0] || {}).map(key => ({ wch: Math.max(key.length, 15) }));
+      XLSX.utils.book_append_sheet(wb, ws, "Work Outputs");
+
+      const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+      const fileName = `work_outputs_${new Date().toISOString().split("T")[0]}.xlsx`;
+
+      await storage.createExportLog({
+        exportType: "work-outputs-xlsx",
+        fileName,
+        createdAt: new Date().toISOString(),
+        recordCount: rows.length,
+      });
+
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+      res.send(Buffer.from(buf));
+    } catch (err) {
+      res.status(500).json({ message: "Export failed" });
+    }
+  });
+
+  app.get("/api/exports/ats-cv/:employeeId", async (req, res) => {
+    try {
+      const employee = await storage.getEmployee(req.params.employeeId);
+      if (!employee) return res.status(404).json({ message: "Employee not found" });
+
+      const experiences = (await storage.getExperiences(employee.id))
+        .sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime());
+      const outputs = (await storage.getWorkOutputs(employee.id))
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      const projects = await storage.getProjects();
+      const relatedProjects = projects.filter(p => p.memberIds.includes(employee.id) || p.ownerId === employee.id);
+
+      const wb = XLSX.utils.book_new();
+
+      const summaryData = [
+        ["FULL NAME", employee.fullName],
+        ["TITLE", employee.title],
+        ["EMAIL", employee.email],
+        ["PHONE", employee.phone],
+        ["LOCATION", employee.workLocation],
+        [""],
+        ["PROFESSIONAL SUMMARY"],
+        [employee.atsSummary],
+      ];
+      const summaryWs = XLSX.utils.aoa_to_sheet(summaryData);
+      summaryWs["!cols"] = [{ wch: 25 }, { wch: 60 }];
+      XLSX.utils.book_append_sheet(wb, summaryWs, "Summary");
+
+      if (experiences.length > 0) {
+        const expRows = experiences.map(e => ({
+          "Company": e.company,
+          "Role": e.role,
+          "Start Date": e.startDate,
+          "End Date": e.endDate || "Present",
+          "Description": e.description,
+          "Achievements": e.achievements.join("; "),
+        }));
+        const expWs = XLSX.utils.json_to_sheet(expRows);
+        expWs["!cols"] = Object.keys(expRows[0]).map(key => ({ wch: Math.max(key.length, 20) }));
+        XLSX.utils.book_append_sheet(wb, expWs, "Experience");
+      }
+
+      const eduCertData: string[][] = [["EDUCATION"], ["Degree", "Institution", "Year"]];
+      employee.education.forEach(e => eduCertData.push([e.degree, e.institution, e.year]));
+      eduCertData.push([""]);
+      eduCertData.push(["CERTIFICATIONS"], ["Name", "Issuer", "Year"]);
+      employee.certifications.forEach(c => eduCertData.push([c.name, c.issuer, c.year]));
+      const eduWs = XLSX.utils.aoa_to_sheet(eduCertData);
+      eduWs["!cols"] = [{ wch: 40 }, { wch: 30 }, { wch: 10 }];
+      XLSX.utils.book_append_sheet(wb, eduWs, "Education & Certs");
+
+      const skillsData: string[][] = [
+        ["SKILLS"], [employee.skills.join(", ")],
+        [""], ["TOOLS"], [employee.tools.join(", ")],
+        [""], ["LANGUAGES"], [employee.languages.join(", ")],
+      ];
+      const skillsWs = XLSX.utils.aoa_to_sheet(skillsData);
+      skillsWs["!cols"] = [{ wch: 80 }];
+      XLSX.utils.book_append_sheet(wb, skillsWs, "Skills");
+
+      if (relatedProjects.length > 0) {
+        const projRows = relatedProjects.map(p => ({
+          "Project": p.name,
+          "Role": p.ownerId === employee.id ? "Owner" : "Member",
+          "Status": p.status,
+          "Description": p.description,
+        }));
+        const projWs = XLSX.utils.json_to_sheet(projRows);
+        projWs["!cols"] = Object.keys(projRows[0]).map(key => ({ wch: Math.max(key.length, 20) }));
+        XLSX.utils.book_append_sheet(wb, projWs, "Projects");
+      }
+
+      if (outputs.length > 0) {
+        const outRows = outputs.map(o => ({
+          "Title": o.title,
+          "Category": o.category,
+          "Date": o.date,
+          "Summary": o.contributionSummary,
+        }));
+        const outWs = XLSX.utils.json_to_sheet(outRows);
+        outWs["!cols"] = Object.keys(outRows[0]).map(key => ({ wch: Math.max(key.length, 20) }));
+        XLSX.utils.book_append_sheet(wb, outWs, "Work Outputs");
+      }
+
+      const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+      const safeName = employee.fullName.replace(/[^a-zA-Z]/g, "_");
+      const fileName = `ATS_CV_${safeName}_${new Date().toISOString().split("T")[0]}.xlsx`;
+
+      await storage.createExportLog({
+        exportType: "ats-cv",
+        fileName,
+        createdAt: new Date().toISOString(),
+        filtersUsed: { employeeId: employee.id, employeeName: employee.fullName },
+        recordCount: 1,
+      });
+
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+      res.send(Buffer.from(buf));
+    } catch (err) {
+      res.status(500).json({ message: "Export failed" });
+    }
   });
 
   return httpServer;

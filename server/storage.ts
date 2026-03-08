@@ -3,6 +3,7 @@ import {
   type Experience, type InsertExperience,
   type WorkOutput, type InsertWorkOutput,
   type Project, type InsertProject,
+  type ExportLog, type InsertExportLog,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -30,6 +31,9 @@ export interface IStorage {
   createProject(project: InsertProject): Promise<Project>;
   updateProject(id: string, updates: Partial<InsertProject>): Promise<Project | undefined>;
   deleteProject(id: string): Promise<boolean>;
+
+  getExportLogs(): Promise<ExportLog[]>;
+  createExportLog(log: InsertExportLog): Promise<ExportLog>;
 }
 
 export class MemStorage implements IStorage {
@@ -37,12 +41,14 @@ export class MemStorage implements IStorage {
   private experiences: Map<string, Experience>;
   private workOutputs: Map<string, WorkOutput>;
   private projects: Map<string, Project>;
+  private exportLogs: Map<string, ExportLog>;
 
   constructor() {
     this.employees = new Map();
     this.experiences = new Map();
     this.workOutputs = new Map();
     this.projects = new Map();
+    this.exportLogs = new Map();
     this.seedData();
   }
 
@@ -75,6 +81,9 @@ export class MemStorage implements IStorage {
   async createProject(p: InsertProject): Promise<Project> { const id = randomUUID(); const proj: Project = { ...p, id }; this.projects.set(id, proj); return proj; }
   async updateProject(id: string, u: Partial<InsertProject>): Promise<Project | undefined> { const p = this.projects.get(id); if (!p) return undefined; const up = { ...p, ...u }; this.projects.set(id, up); return up; }
   async deleteProject(id: string): Promise<boolean> { return this.projects.delete(id); }
+
+  async getExportLogs(): Promise<ExportLog[]> { return Array.from(this.exportLogs.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()); }
+  async createExportLog(l: InsertExportLog): Promise<ExportLog> { const id = randomUUID(); const log: ExportLog = { ...l, id }; this.exportLogs.set(id, log); return log; }
 
   private seedData() {
     const empIds: string[] = [];
