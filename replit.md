@@ -11,7 +11,8 @@ Internal employee profile and monitoring dashboard built with React, Express, an
 - **Charts**: Recharts (bar, pie/donut, line, radar)
 - **Export**: xlsx package for XLSX file generation
 - **Typography**: Playfair Display (headings), Inter (body text)
-- **Design**: claude.ai-inspired — minimal, editorial, spacious, premium, soft neutral palette
+- **Design**: claude.ai-inspired — minimal, editorial, spacious, premium, warm earthy palette
+- **Dark Mode**: Class-based dark mode toggle (default: dark). ThemeProvider context + useTheme hook. Warm brown/amber palette in dark, warm cream/tan in light. Toggle in sidebar footer.
 - **No authentication** — internal-only app
 
 ## Project Structure
@@ -19,7 +20,8 @@ Internal employee profile and monitoring dashboard built with React, Express, an
 client/src/
   components/
     ui/              # Shadcn base components
-    app-sidebar.tsx  # Navigation sidebar (Dashboard, Employees, Projects, Work Outputs, Export Center)
+    app-sidebar.tsx  # Navigation sidebar with dark mode toggle
+    theme-provider.tsx # ThemeProvider context + useTheme hook for dark/light mode
     page-container.tsx # Page layout wrapper
     stat-card.tsx    # Dashboard stat cards
     section-header.tsx # Section headers

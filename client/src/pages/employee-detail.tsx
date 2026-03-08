@@ -43,11 +43,11 @@ function DetailSection({ title, icon: Icon, children, index = 0 }: {
 }
 
 const statusColors: Record<string, string> = {
-  planning: "bg-blue-100 text-blue-800",
-  active: "bg-emerald-100 text-emerald-800",
-  "on-hold": "bg-amber-100 text-amber-800",
-  completed: "bg-gray-100 text-gray-700",
-  cancelled: "bg-red-100 text-red-700",
+  planning: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
+  active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  "on-hold": "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  completed: "bg-muted text-muted-foreground",
+  cancelled: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
 };
 
 export default function EmployeeDetail() {
@@ -266,7 +266,7 @@ export default function EmployeeDetail() {
                       <div className="p-3 rounded-md bg-accent/30 hover:bg-accent/50 transition-colors cursor-pointer" data-testid={`link-project-${proj.id}`}>
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-sm font-medium">{proj.name}</p>
-                          <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${statusColors[proj.status] || "bg-gray-100"}`}>{proj.status.replace("-", " ")}</span>
+                          <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${statusColors[proj.status] || "bg-muted text-muted-foreground"}`}>{proj.status.replace("-", " ")}</span>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{proj.description}</p>
                         {proj.ownerId === params.id && <Badge variant="secondary" className="mt-2 text-[10px]">Owner</Badge>}

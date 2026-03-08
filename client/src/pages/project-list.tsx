@@ -15,11 +15,11 @@ import { motion } from "framer-motion";
 import { Plus, Calendar, Users, ArrowRight } from "lucide-react";
 
 const statusColors: Record<string, string> = {
-  planning: "bg-blue-100 text-blue-800",
-  active: "bg-emerald-100 text-emerald-800",
-  "on-hold": "bg-amber-100 text-amber-800",
-  completed: "bg-gray-100 text-gray-700",
-  cancelled: "bg-red-100 text-red-700",
+  planning: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
+  active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  "on-hold": "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  completed: "bg-muted text-muted-foreground",
+  cancelled: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
 };
 
 export default function ProjectList() {
@@ -105,7 +105,7 @@ export default function ProjectList() {
                   <Card className="p-5 cursor-pointer hover:shadow-md transition-shadow h-full flex flex-col" data-testid={`card-project-${project.id}`}>
                     <div className="flex items-start justify-between gap-2 mb-3">
                       <h3 className="font-serif text-sm font-semibold leading-tight" data-testid={`text-project-name-${project.id}`}>{project.name}</h3>
-                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${statusColors[project.status] || "bg-gray-100"}`} data-testid={`badge-status-${project.id}`}>
+                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${statusColors[project.status] || "bg-muted text-muted-foreground"}`} data-testid={`badge-status-${project.id}`}>
                         {project.status.replace("-", " ")}
                       </span>
                     </div>

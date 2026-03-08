@@ -16,12 +16,12 @@ import { motion } from "framer-motion";
 import { Plus, Calendar, FileText, Trash2, Edit, ExternalLink } from "lucide-react";
 
 const categoryColors: Record<string, string> = {
-  Documentation: "bg-blue-100 text-blue-800",
-  "Technical Design": "bg-purple-100 text-purple-800",
-  Report: "bg-amber-100 text-amber-800",
-  Research: "bg-emerald-100 text-emerald-800",
-  Creative: "bg-pink-100 text-pink-800",
-  Code: "bg-gray-100 text-gray-700",
+  Documentation: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
+  "Technical Design": "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300",
+  Report: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  Research: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  Creative: "bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300",
+  Code: "bg-muted text-muted-foreground",
 };
 
 export default function WorkOutputList() {
@@ -112,7 +112,7 @@ export default function WorkOutputList() {
                 <Card className="p-5 h-full flex flex-col" data-testid={`card-output-${output.id}`}>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <h3 className="font-serif text-sm font-semibold leading-tight" data-testid={`text-output-title-${output.id}`}>{output.title}</h3>
-                    <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${categoryColors[output.category] || "bg-gray-100 text-gray-700"}`}>
+                    <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${categoryColors[output.category] || "bg-muted text-muted-foreground"}`}>
                       {output.category}
                     </span>
                   </div>

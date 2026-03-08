@@ -90,7 +90,7 @@ export default function AtsCvPreview() {
     >
       <div className="max-w-3xl">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-          <div className="bg-white border border-border rounded-lg shadow-sm" data-testid="cv-preview-container">
+          <div className="bg-card border border-border rounded-lg shadow-sm" data-testid="cv-preview-container">
             <div className="p-8 border-b border-border">
               <h1 className="font-serif text-3xl font-bold tracking-tight mb-1" data-testid="cv-name">{employee.fullName}</h1>
               <p className="text-lg text-muted-foreground mb-4" data-testid="cv-title">{employee.title}</p>

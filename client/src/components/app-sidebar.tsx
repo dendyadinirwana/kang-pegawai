@@ -1,10 +1,12 @@
 import { useLocation, Link } from "wouter";
-import { LayoutDashboard, Users, FolderKanban, FileText, Download } from "lucide-react";
+import { LayoutDashboard, Users, FolderKanban, FileText, Download, Sun, Moon } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
   SidebarHeader, SidebarFooter,
 } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { useTheme } from "@/components/theme-provider";
 
 const navItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -16,6 +18,7 @@ const navItems = [
 
 export function AppSidebar() {
   const [location] = useLocation();
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <Sidebar>
@@ -59,7 +62,19 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="p-4">
-        <p className="text-xs text-muted-foreground">Sprint 3 — MVP</p>
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-muted-foreground">Sprint 3 — MVP</p>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0"
+            onClick={toggleTheme}
+            data-testid="button-toggle-theme"
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+          </Button>
+        </div>
       </SidebarFooter>
     </Sidebar>
   );

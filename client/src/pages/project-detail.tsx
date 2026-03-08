@@ -18,11 +18,11 @@ import {
 } from "lucide-react";
 
 const statusColors: Record<string, string> = {
-  planning: "bg-blue-100 text-blue-800",
-  active: "bg-emerald-100 text-emerald-800",
-  "on-hold": "bg-amber-100 text-amber-800",
-  completed: "bg-gray-100 text-gray-700",
-  cancelled: "bg-red-100 text-red-700",
+  planning: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
+  active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  "on-hold": "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  completed: "bg-muted text-muted-foreground",
+  cancelled: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
 };
 
 export default function ProjectDetail() {
@@ -96,7 +96,7 @@ export default function ProjectDetail() {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 mb-2">
                 <h1 className="font-serif text-2xl font-semibold tracking-tight" data-testid="text-project-name">{project.name}</h1>
-                <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusColors[project.status] || "bg-gray-100"}`} data-testid="badge-project-status">
+                <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusColors[project.status] || "bg-muted text-muted-foreground"}`} data-testid="badge-project-status">
                   {project.status.replace("-", " ")}
                 </span>
               </div>
