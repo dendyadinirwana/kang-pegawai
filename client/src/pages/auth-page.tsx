@@ -9,10 +9,12 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { motion } from "framer-motion";
 import { LogIn, UserPlus } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export default function AuthPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +31,7 @@ export default function AuthPage() {
     },
     onError: (error: Error) => {
       toast({
-        title: isLogin ? "Login failed" : "Registration failed",
+        title: isLogin ? t("auth.loginFailed") : t("auth.registerFailed"),
         description: error.message.replace(/^\d+:\s*/, ""),
         variant: "destructive",
       });
@@ -53,33 +55,33 @@ export default function AuthPage() {
           <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center mx-auto mb-4">
             <span className="text-primary-foreground font-serif text-lg font-bold">P</span>
           </div>
-          <h1 className="font-serif text-2xl font-semibold tracking-tight" data-testid="text-auth-title">People</h1>
-          <p className="text-sm text-muted-foreground mt-1">Employee Directory & Dashboard</p>
+          <h1 className="font-serif text-2xl font-semibold tracking-tight" data-testid="text-auth-title">{t("auth.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t("auth.subtitle")}</p>
         </div>
 
         <Card className="p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{t("auth.username")}</Label>
               <Input
                 id="username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter username"
+                placeholder={t("auth.enterUsername")}
                 required
                 autoComplete="username"
                 data-testid="input-username"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("auth.password")}</Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
+                placeholder={t("auth.enterPassword")}
                 required
                 autoComplete={isLogin ? "current-password" : "new-password"}
                 data-testid="input-password"
@@ -92,11 +94,11 @@ export default function AuthPage() {
               data-testid="button-auth-submit"
             >
               {authMutation.isPending ? (
-                "Please wait..."
+                t("auth.pleaseWait")
               ) : isLogin ? (
-                <><LogIn className="w-4 h-4 mr-2" /> Sign In</>
+                <><LogIn className="w-4 h-4 mr-2" /> {t("auth.signIn")}</>
               ) : (
-                <><UserPlus className="w-4 h-4 mr-2" /> Create Account</>
+                <><UserPlus className="w-4 h-4 mr-2" /> {t("auth.createAccount")}</>
               )}
             </Button>
           </form>
@@ -108,13 +110,13 @@ export default function AuthPage() {
               onClick={() => setIsLogin(!isLogin)}
               data-testid="button-toggle-auth-mode"
             >
-              {isLogin ? "Don't have an account? Register" : "Already have an account? Sign in"}
+              {isLogin ? t("auth.noAccount") : t("auth.hasAccount")}
             </button>
           </div>
         </Card>
 
         <p className="text-xs text-muted-foreground text-center mt-4">
-          Default: admin / admin123
+          {t("auth.defaultCredentials")}
         </p>
       </motion.div>
     </div>

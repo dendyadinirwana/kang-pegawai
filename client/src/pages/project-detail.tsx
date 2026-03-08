@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link, useLocation } from "wouter";
+import { useTranslation } from "react-i18next";
 import { type Project, type Employee, type WorkOutput } from "@shared/schema";
 import { PageContainer } from "@/components/page-container";
 import { SectionHeader } from "@/components/section-header";
@@ -25,7 +26,17 @@ const statusColors: Record<string, string> = {
   cancelled: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
 };
 
+const statusKeyMap: Record<string, string> = {
+  planning: "status.planning",
+  active: "status.active",
+  "on-hold": "status.onHold",
+  completed: "status.completed",
+  cancelled: "status.cancelled",
+};
+
 export default function ProjectDetail() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
   const params = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -49,14 +60,14 @@ export default function ProjectDetail() {
     mutationFn: async () => { await apiRequest("DELETE", `/api/projects/${params.id}`); },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
-      toast({ title: "Project deleted" });
+      toast({ title: t("projectDetail.projectDeleted") });
       setLocation("/projects");
     },
   });
 
   if (isLoading) {
     return (
-      <PageContainer title="Project" subtitle="Loading...">
+      <PageContainer title={t("projectDetail.title")} subtitle={t("common.loading")}>
         <div className="space-y-4">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-40 rounded-md" />
@@ -68,8 +79,8 @@ export default function ProjectDetail() {
 
   if (!project) {
     return (
-      <PageContainer title="Project Not Found" subtitle="The requested project could not be found.">
-        <Link href="/projects"><Button variant="outline" data-testid="button-back-projects"><ArrowLeft className="w-4 h-4 mr-2" />Back to Projects</Button></Link>
+      <PageContainer title={t("projectDetail.notFound")} subtitle={t("projectDetail.notFoundDesc")}>
+        <Link href="/projects"><Button variant="outline" data-testid="button-back-projects"><ArrowLeft className="w-4 h-4 mr-2" />{t("projectDetail.backToProjects")}</Button></Link>
       </PageContainer>
     );
   }
@@ -82,10 +93,10 @@ export default function ProjectDetail() {
       title=""
       actions={
         <div className="flex items-center gap-2">
-          <Link href="/projects"><Button variant="ghost" size="sm" data-testid="button-back"><ArrowLeft className="w-4 h-4 mr-1" />Back</Button></Link>
-          <Link href={`/projects/${project.id}/edit`}><Button size="sm" data-testid="button-edit-project"><Edit className="w-4 h-4 mr-1" />Edit</Button></Link>
+          <Link href="/projects"><Button variant="ghost" size="sm" data-testid="button-back"><ArrowLeft className="w-4 h-4 mr-1" />{t("actions.back")}</Button></Link>
+          <Link href={`/projects/${project.id}/edit`}><Button size="sm" data-testid="button-edit-project"><Edit className="w-4 h-4 mr-1" />{t("actions.edit")}</Button></Link>
           <Button size="sm" variant="destructive" onClick={() => deleteMutation.mutate()} disabled={deleteMutation.isPending} data-testid="button-delete-project">
-            <Trash2 className="w-4 h-4 mr-1" />{deleteMutation.isPending ? "Deleting..." : "Delete"}
+            <Trash2 className="w-4 h-4 mr-1" />{deleteMutation.isPending ? t("actions.deleting") : t("actions.delete")}
           </Button>
         </div>
       }
@@ -97,15 +108,15 @@ export default function ProjectDetail() {
               <div className="flex items-center gap-3 mb-2">
                 <h1 className="font-serif text-2xl font-semibold tracking-tight" data-testid="text-project-name">{project.name}</h1>
                 <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusColors[project.status] || "bg-muted text-muted-foreground"}`} data-testid="badge-project-status">
-                  {project.status.replace("-", " ")}
+                  {t(statusKeyMap[project.status] || project.status)}
                 </span>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-project-desc">{project.description}</p>
               <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" />
-                  <span>{new Date(project.startDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</span>
-                  {project.endDate && <span> — {new Date(project.endDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</span>}
+                  <span>{new Date(project.startDate).toLocaleDateString(locale, { month: "long", day: "numeric", year: "numeric" })}</span>
+                  {project.endDate && <span> — {new Date(project.endDate).toLocaleDateString(locale, { month: "long", day: "numeric", year: "numeric" })}</span>}
                 </div>
               </div>
             </div>
@@ -117,7 +128,7 @@ export default function ProjectDetail() {
             <Card className="p-5">
               <div className="flex items-center gap-2 mb-4">
                 <Users className="w-4 h-4 text-muted-foreground" />
-                <h3 className="font-serif text-sm font-semibold">Team Members</h3>
+                <h3 className="font-serif text-sm font-semibold">{t("projectDetail.teamMembers")}</h3>
               </div>
               <div className="space-y-3">
                 {members.map(member => (
@@ -129,7 +140,7 @@ export default function ProjectDetail() {
                         <p className="text-xs text-muted-foreground truncate">{member.title}</p>
                       </div>
                       {member.id === project.ownerId && (
-                        <Badge variant="secondary" className="ml-auto text-[10px]">Owner</Badge>
+                        <Badge variant="secondary" className="ml-auto text-[10px]">{t("common.owner")}</Badge>
                       )}
                     </div>
                   </Link>
@@ -142,7 +153,7 @@ export default function ProjectDetail() {
             <Card className="p-5">
               <div className="flex items-center gap-2 mb-4">
                 <CheckCircle2 className="w-4 h-4 text-muted-foreground" />
-                <h3 className="font-serif text-sm font-semibold">Deliverables</h3>
+                <h3 className="font-serif text-sm font-semibold">{t("projectDetail.deliverables")}</h3>
               </div>
               <div className="space-y-2">
                 {project.deliverables.map((d, i) => (
@@ -159,7 +170,7 @@ export default function ProjectDetail() {
             <Card className="p-5">
               <div className="flex items-center gap-2 mb-4">
                 <Wrench className="w-4 h-4 text-muted-foreground" />
-                <h3 className="font-serif text-sm font-semibold">Tools & Technologies</h3>
+                <h3 className="font-serif text-sm font-semibold">{t("projectDetail.toolsTech")}</h3>
               </div>
               <div className="flex flex-wrap gap-2">
                 {project.tools.map(tool => (
@@ -174,7 +185,7 @@ export default function ProjectDetail() {
               <Card className="p-5">
                 <div className="flex items-center gap-2 mb-4">
                   <FileText className="w-4 h-4 text-muted-foreground" />
-                  <h3 className="font-serif text-sm font-semibold">Work Outputs</h3>
+                  <h3 className="font-serif text-sm font-semibold">{t("projectDetail.workOutputs")}</h3>
                 </div>
                 <div className="space-y-3">
                   {projectOutputs.map(output => {
@@ -184,7 +195,7 @@ export default function ProjectDetail() {
                         <p className="text-sm font-medium">{output.title}</p>
                         <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                           <Badge variant="outline" className="text-[10px]">{output.category}</Badge>
-                          {author && <span>by {author.fullName}</span>}
+                          {author && <span>{author.fullName}</span>}
                         </div>
                       </div>
                     );

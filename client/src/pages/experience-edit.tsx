@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, useLocation, Link } from "wouter";
+import { useTranslation } from "react-i18next";
 import { type Experience, type Employee } from "@shared/schema";
 import { PageContainer } from "@/components/page-container";
 import { Card } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Save, Plus, X } from "lucide-react";
 
 export default function ExperienceEdit() {
+  const { t } = useTranslation();
   const params = useParams<{ id: string }>();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -47,20 +49,20 @@ export default function ExperienceEdit() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/experiences"] });
-      toast({ title: isNew ? "Experience added" : "Experience updated" });
+      toast({ title: isNew ? t("experienceEdit.experienceAdded") : t("experienceEdit.experienceUpdated") });
       const empId = form.employeeId;
       if (empId) setLocation(`/employees/${empId}`);
       else setLocation("/employees");
     },
-    onError: (e: Error) => { toast({ title: "Error", description: e.message, variant: "destructive" }); },
+    onError: (e: Error) => { toast({ title: t("employeeEdit.error"), description: e.message, variant: "destructive" }); },
   });
 
   const updateField = (field: string, value: unknown) => { setForm(prev => ({ ...prev, [field]: value })); };
 
   const addAchievement = () => {
-    const t = achInput.trim();
-    if (t && !(form.achievements || []).includes(t)) {
-      updateField("achievements", [...(form.achievements || []), t]);
+    const val = achInput.trim();
+    if (val && !(form.achievements || []).includes(val)) {
+      updateField("achievements", [...(form.achievements || []), val]);
       setAchInput("");
     }
   };
@@ -77,7 +79,7 @@ export default function ExperienceEdit() {
 
   if (!isNew && isLoading) {
     return (
-      <PageContainer title="Edit Experience" subtitle="Loading...">
+      <PageContainer title={t("experienceEdit.editTitle")} subtitle={t("common.loading")}>
         <div className="max-w-3xl space-y-4">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 rounded-md" />)}</div>
       </PageContainer>
     );
@@ -87,44 +89,44 @@ export default function ExperienceEdit() {
 
   return (
     <PageContainer
-      title={isNew ? "Add Experience" : "Edit Experience"}
-      subtitle={isNew ? "Add a work experience entry" : `Editing at ${form.company || ""}`}
+      title={isNew ? t("experienceEdit.addTitle") : t("experienceEdit.editTitle")}
+      subtitle={isNew ? t("experienceEdit.addSubtitle") : t("experienceEdit.editSubtitle", { company: form.company || "" })}
       actions={
-        <Link href={backUrl}><Button variant="ghost" size="sm" data-testid="button-cancel"><ArrowLeft className="w-4 h-4 mr-1" />Cancel</Button></Link>
+        <Link href={backUrl}><Button variant="ghost" size="sm" data-testid="button-cancel"><ArrowLeft className="w-4 h-4 mr-1" />{t("actions.cancel")}</Button></Link>
       }
     >
       <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
           <Card className="p-5 space-y-4">
-            <h3 className="font-serif text-sm font-semibold">Experience Details</h3>
+            <h3 className="font-serif text-sm font-semibold">{t("experienceEdit.addTitle")}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label>Employee</Label>
+                <Label>{t("experienceEdit.employee")}</Label>
                 <Select value={form.employeeId || ""} onValueChange={v => updateField("employeeId", v)}>
-                  <SelectTrigger data-testid="select-employee"><SelectValue placeholder="Select employee" /></SelectTrigger>
+                  <SelectTrigger data-testid="select-employee"><SelectValue placeholder={t("experienceEdit.selectEmployee")} /></SelectTrigger>
                   <SelectContent>
                     {employees?.map(e => <SelectItem key={e.id} value={e.id}>{e.fullName}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Company</Label>
+                <Label>{t("experienceEdit.company")}</Label>
                 <Input value={form.company || ""} onChange={e => updateField("company", e.target.value)} data-testid="input-company" />
               </div>
               <div>
-                <Label>Role / Position</Label>
+                <Label>{t("experienceEdit.role")}</Label>
                 <Input value={form.role || ""} onChange={e => updateField("role", e.target.value)} data-testid="input-role" />
               </div>
               <div>
-                <Label>Start Date</Label>
+                <Label>{t("experienceEdit.startDate")}</Label>
                 <Input type="date" value={form.startDate || ""} onChange={e => updateField("startDate", e.target.value)} data-testid="input-startDate" />
               </div>
               <div>
-                <Label>End Date</Label>
-                <Input type="date" value={form.endDate || ""} onChange={e => updateField("endDate", e.target.value)} placeholder="Leave empty for current" data-testid="input-endDate" />
+                <Label>{t("experienceEdit.endDate")}</Label>
+                <Input type="date" value={form.endDate || ""} onChange={e => updateField("endDate", e.target.value)} placeholder={t("experienceEdit.endDateHint")} data-testid="input-endDate" />
               </div>
               <div className="sm:col-span-2">
-                <Label>Description</Label>
+                <Label>{t("experienceEdit.description")}</Label>
                 <Textarea value={form.description || ""} onChange={e => updateField("description", e.target.value)} rows={3} data-testid="input-description" />
               </div>
             </div>
@@ -133,7 +135,7 @@ export default function ExperienceEdit() {
 
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.05 }}>
           <Card className="p-5 space-y-4">
-            <h3 className="font-serif text-sm font-semibold">Achievements</h3>
+            <h3 className="font-serif text-sm font-semibold">{t("experienceEdit.achievements")}</h3>
             <div className="space-y-2">
               {(form.achievements || []).map((ach, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -151,7 +153,7 @@ export default function ExperienceEdit() {
                 value={achInput}
                 onChange={e => setAchInput(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addAchievement(); } }}
-                placeholder="Add an achievement..."
+                placeholder={t("experienceEdit.addAchievement")}
                 className="flex-1"
                 data-testid="input-achievement"
               />
@@ -163,10 +165,10 @@ export default function ExperienceEdit() {
         </motion.div>
 
         <div className="flex items-center justify-end gap-3 pb-4">
-          <Link href={backUrl}><Button type="button" variant="outline" data-testid="button-cancel-bottom">Cancel</Button></Link>
+          <Link href={backUrl}><Button type="button" variant="outline" data-testid="button-cancel-bottom">{t("actions.cancel")}</Button></Link>
           <Button type="submit" disabled={mutation.isPending} data-testid="button-save">
             <Save className="w-4 h-4 mr-1" />
-            {mutation.isPending ? "Saving..." : isNew ? "Add Experience" : "Save Changes"}
+            {mutation.isPending ? t("actions.saving") : isNew ? t("experienceEdit.addExperience") : t("experienceEdit.saveChanges")}
           </Button>
         </div>
       </form>

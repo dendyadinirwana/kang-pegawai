@@ -2,6 +2,7 @@ import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 interface SearchFilterBarProps {
   searchValue: string;
@@ -21,11 +22,12 @@ interface SearchFilterBarProps {
 export function SearchFilterBar({
   searchValue,
   onSearchChange,
-  searchPlaceholder = "Search...",
+  searchPlaceholder,
   filters = [],
   onClear,
   showClear,
 }: SearchFilterBarProps) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-3 flex-wrap" data-testid="search-filter-bar">
       <div className="relative flex-1 min-w-[200px] max-w-sm">
@@ -34,7 +36,7 @@ export function SearchFilterBar({
           type="search"
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={searchPlaceholder}
+          placeholder={searchPlaceholder || t("actions.search")}
           className="pl-9"
           data-testid="input-search"
         />
@@ -56,7 +58,7 @@ export function SearchFilterBar({
       {showClear && (
         <Button variant="ghost" size="sm" onClick={onClear} data-testid="button-clear-filters">
           <X className="w-3 h-3 mr-1" />
-          Clear
+          {t("actions.clearFilters")}
         </Button>
       )}
     </div>

@@ -1,28 +1,40 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "react-i18next";
 
 interface StatusBadgeProps {
   status: string;
   className?: string;
 }
 
-const statusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  active: { label: "Active", variant: "default" },
-  "on-leave": { label: "On Leave", variant: "secondary" },
-  remote: { label: "Remote", variant: "outline" },
-  contract: { label: "Contract", variant: "secondary" },
-  terminated: { label: "Terminated", variant: "destructive" },
+const statusKeyMap: Record<string, string> = {
+  active: "status.active",
+  "on-leave": "status.onLeave",
+  remote: "status.remote",
+  contract: "status.contract",
+  terminated: "status.terminated",
+};
+
+const variantMap: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  active: "default",
+  "on-leave": "secondary",
+  remote: "outline",
+  contract: "secondary",
+  terminated: "destructive",
 };
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
-  const config = statusConfig[status] || { label: status, variant: "secondary" as const };
+  const { t } = useTranslation();
+  const key = statusKeyMap[status];
+  const label = key ? t(key) : status;
+  const variant = variantMap[status] || "secondary";
   return (
     <Badge
-      variant={config.variant}
+      variant={variant}
       className={cn("text-xs", className)}
       data-testid={`badge-status-${status}`}
     >
-      {config.label}
+      {label}
     </Badge>
   );
 }

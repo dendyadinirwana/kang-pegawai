@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { useTranslation } from "react-i18next";
 import { type Project, type Employee } from "@shared/schema";
 import { PageContainer } from "@/components/page-container";
 import { SearchFilterBar } from "@/components/search-filter-bar";
@@ -22,7 +23,17 @@ const statusColors: Record<string, string> = {
   cancelled: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
 };
 
+const statusKeyMap: Record<string, string> = {
+  planning: "status.planning",
+  active: "status.active",
+  "on-hold": "status.onHold",
+  completed: "status.completed",
+  cancelled: "status.cancelled",
+};
+
 export default function ProjectList() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
@@ -46,7 +57,7 @@ export default function ProjectList() {
 
   if (projLoading) {
     return (
-      <PageContainer title="Projects" subtitle="Manage team projects and deliverables">
+      <PageContainer title={t("projects.title")} subtitle={t("projects.subtitle")}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-[220px] rounded-md" />)}
         </div>
@@ -56,12 +67,12 @@ export default function ProjectList() {
 
   return (
     <PageContainer
-      title="Projects"
-      subtitle={`${projects?.length || 0} projects`}
+      title={t("projects.title")}
+      subtitle={t("projects.count", { count: projects?.length || 0 })}
       actions={
         <Link href="/projects/new">
           <Button size="sm" data-testid="button-add-project">
-            <Plus className="w-4 h-4 mr-1" /> New Project
+            <Plus className="w-4 h-4 mr-1" /> {t("projects.newProject")}
           </Button>
         </Link>
       }
@@ -69,27 +80,27 @@ export default function ProjectList() {
       <SearchFilterBar
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search projects..."
+        searchPlaceholder={t("projects.searchPlaceholder")}
         filters={[
           {
             key: "status",
-            label: "Status",
+            label: t("projects.filterStatus"),
             value: statusFilter,
             onChange: setStatusFilter,
             options: [
-              { label: "All Statuses", value: "all" },
-              { label: "Planning", value: "planning" },
-              { label: "Active", value: "active" },
-              { label: "On Hold", value: "on-hold" },
-              { label: "Completed", value: "completed" },
-              { label: "Cancelled", value: "cancelled" },
+              { label: t("projects.allStatuses"), value: "all" },
+              { label: t("status.planning"), value: "planning" },
+              { label: t("status.active"), value: "active" },
+              { label: t("status.onHold"), value: "on-hold" },
+              { label: t("status.completed"), value: "completed" },
+              { label: t("status.cancelled"), value: "cancelled" },
             ],
           },
         ]}
       />
 
       {filtered.length === 0 ? (
-        <EmptyState title="No projects found" description="Try adjusting your search or filters." />
+        <EmptyState title={t("projects.emptyTitle")} description={t("projects.emptySubtitle")} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((project, i) => {
@@ -106,7 +117,7 @@ export default function ProjectList() {
                     <div className="flex items-start justify-between gap-2 mb-3">
                       <h3 className="font-serif text-sm font-semibold leading-tight" data-testid={`text-project-name-${project.id}`}>{project.name}</h3>
                       <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${statusColors[project.status] || "bg-muted text-muted-foreground"}`} data-testid={`badge-status-${project.id}`}>
-                        {project.status.replace("-", " ")}
+                        {t(statusKeyMap[project.status] || project.status)}
                       </span>
                     </div>
 
@@ -115,15 +126,15 @@ export default function ProjectList() {
                     <div className="space-y-2">
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Calendar className="w-3 h-3" />
-                        <span>{new Date(project.startDate).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
+                        <span>{new Date(project.startDate).toLocaleDateString(locale, { month: "short", year: "numeric" })}</span>
                         {project.endDate && (
-                          <span> — {new Date(project.endDate).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
+                          <span> — {new Date(project.endDate).toLocaleDateString(locale, { month: "short", year: "numeric" })}</span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Users className="w-3 h-3" />
-                        <span>{project.memberIds.length} members</span>
+                        <span>{t("common.members", { count: project.memberIds.length })}</span>
                       </div>
 
                       {owner && (

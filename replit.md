@@ -14,6 +14,7 @@ Internal employee profile and monitoring dashboard built with React, Express, an
 - **Design**: claude.ai-inspired — minimal, editorial, spacious, premium, warm earthy palette
 - **Dark Mode**: Class-based dark mode toggle (default: dark). ThemeProvider context + useTheme hook. Warm brown/amber palette in dark, warm cream/tan in light. Toggle in sidebar footer.
 - **Authentication**: Session-based login with username/password (bcryptjs hashing, express-session). Default user: admin/admin123. Registration supported.
+- **i18n**: react-i18next with Bahasa Indonesia (primary, default) and English (US). Language toggle in sidebar footer. Translations at client/src/locales/{id,en}.json. All UI strings use t() calls.
 
 ## Project Structure
 ```

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
+import { useTranslation } from "react-i18next";
 import { type Employee, type Experience, type WorkOutput, type Project } from "@shared/schema";
 import { PageContainer } from "@/components/page-container";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,8 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Download, Mail, Phone, MapPin, Briefcase } from "lucide-react";
 
 export default function AtsCvPreview() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
   const params = useParams<{ id: string }>();
   const { toast } = useToast();
 
@@ -48,15 +51,15 @@ export default function AtsCvPreview() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       queryClient.invalidateQueries({ queryKey: ["/api/export-logs"] });
-      toast({ title: "ATS CV exported", description: "XLSX file downloaded successfully." });
+      toast({ title: t("atsCv.exported"), description: t("atsCv.exportedDesc") });
     } catch {
-      toast({ title: "Export failed", description: "Something went wrong.", variant: "destructive" });
+      toast({ title: t("atsCv.exportFailed"), description: t("atsCv.exportFailedDesc"), variant: "destructive" });
     }
   };
 
   if (isLoading) {
     return (
-      <PageContainer title="ATS CV Preview" subtitle="Loading...">
+      <PageContainer title={t("atsCv.title")} subtitle={t("common.loading")}>
         <div className="max-w-3xl space-y-6">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-4 w-96" />
@@ -68,22 +71,22 @@ export default function AtsCvPreview() {
 
   if (!employee) {
     return (
-      <PageContainer title="Employee Not Found" subtitle="The requested employee could not be found.">
-        <Link href="/employees"><Button variant="outline" data-testid="button-back"><ArrowLeft className="w-4 h-4 mr-2" />Back to Employees</Button></Link>
+      <PageContainer title={t("atsCv.notFound")} subtitle="">
+        <Link href="/employees"><Button variant="outline" data-testid="button-back"><ArrowLeft className="w-4 h-4 mr-2" />{t("atsCv.backToEmployees")}</Button></Link>
       </PageContainer>
     );
   }
 
-  const formatDate = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  const formatDate = (d: string) => new Date(d).toLocaleDateString(locale, { month: "short", year: "numeric" });
 
   return (
     <PageContainer
       title=""
       actions={
         <div className="flex items-center gap-2">
-          <Link href={`/employees/${employee.id}`}><Button variant="ghost" size="sm" data-testid="button-back"><ArrowLeft className="w-4 h-4 mr-1" />Back to Profile</Button></Link>
+          <Link href={`/employees/${employee.id}`}><Button variant="ghost" size="sm" data-testid="button-back"><ArrowLeft className="w-4 h-4 mr-1" />{t("atsCv.backToProfile")}</Button></Link>
           <Button size="sm" onClick={handleExportXlsx} data-testid="button-export-cv">
-            <Download className="w-4 h-4 mr-1" />Export ATS CV
+            <Download className="w-4 h-4 mr-1" />{t("atsCv.exportAtsCv")}
           </Button>
         </div>
       }
@@ -103,13 +106,13 @@ export default function AtsCvPreview() {
 
             <div className="p-8 space-y-8">
               <section data-testid="cv-section-summary">
-                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Professional Summary</h2>
+                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.professionalSummary")}</h2>
                 <p className="text-sm leading-relaxed">{employee.atsSummary}</p>
               </section>
 
               {experiences.length > 0 && (
                 <section data-testid="cv-section-experience">
-                  <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Work Experience</h2>
+                  <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.workExperience")}</h2>
                   <div className="space-y-5">
                     {experiences.map(exp => (
                       <div key={exp.id} data-testid={`cv-experience-${exp.id}`}>
@@ -119,7 +122,7 @@ export default function AtsCvPreview() {
                             <p className="text-sm text-muted-foreground">{exp.company}</p>
                           </div>
                           <p className="text-xs text-muted-foreground whitespace-nowrap">
-                            {formatDate(exp.startDate)} — {exp.endDate ? formatDate(exp.endDate) : "Present"}
+                            {formatDate(exp.startDate)} — {exp.endDate ? formatDate(exp.endDate) : t("common.present")}
                           </p>
                         </div>
                         <p className="text-sm text-muted-foreground mt-1.5">{exp.description}</p>
@@ -137,12 +140,12 @@ export default function AtsCvPreview() {
               )}
 
               <section data-testid="cv-section-skills">
-                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Skills</h2>
+                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.skills")}</h2>
                 <p className="text-sm">{employee.skills.join("  |  ")}</p>
               </section>
 
               <section data-testid="cv-section-education">
-                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Education</h2>
+                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.education")}</h2>
                 <div className="space-y-2">
                   {employee.education.map((edu, i) => (
                     <div key={i} className="flex items-start justify-between gap-2">
@@ -158,7 +161,7 @@ export default function AtsCvPreview() {
 
               {employee.certifications.length > 0 && (
                 <section data-testid="cv-section-certifications">
-                  <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Certifications</h2>
+                  <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.certifications")}</h2>
                   <div className="space-y-2">
                     {employee.certifications.map((cert, i) => (
                       <div key={i} className="flex items-start justify-between gap-2">
@@ -175,12 +178,12 @@ export default function AtsCvPreview() {
 
               {relatedProjects.length > 0 && (
                 <section data-testid="cv-section-projects">
-                  <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Projects</h2>
+                  <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.projects")}</h2>
                   <div className="space-y-3">
                     {relatedProjects.map(proj => (
                       <div key={proj.id}>
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-medium">{proj.name}{proj.ownerId === employee.id ? " (Lead)" : ""}</p>
+                          <p className="text-sm font-medium">{proj.name}{proj.ownerId === employee.id ? ` ${t("common.lead")}` : ""}</p>
                           <p className="text-xs text-muted-foreground">{proj.status}</p>
                         </div>
                         <p className="text-sm text-muted-foreground mt-0.5">{proj.description}</p>
@@ -192,7 +195,7 @@ export default function AtsCvPreview() {
 
               {workOutputs.length > 0 && (
                 <section data-testid="cv-section-outputs">
-                  <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Achievements & Work Outputs</h2>
+                  <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.achievements")}</h2>
                   <div className="space-y-2">
                     {workOutputs.map(output => (
                       <div key={output.id} className="flex items-start gap-2">
@@ -208,12 +211,12 @@ export default function AtsCvPreview() {
               )}
 
               <section data-testid="cv-section-tools">
-                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Tools & Software</h2>
+                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.tools")}</h2>
                 <p className="text-sm">{employee.tools.join("  |  ")}</p>
               </section>
 
               <section data-testid="cv-section-languages">
-                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">Languages</h2>
+                <h2 className="font-serif text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 pb-2 border-b">{t("atsCv.languages")}</h2>
                 <p className="text-sm">{employee.languages.join("  |  ")}</p>
               </section>
             </div>

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { useTranslation } from "react-i18next";
 import { type Employee, type Project, type WorkOutput, type Experience } from "@shared/schema";
 import { PageContainer } from "@/components/page-container";
 import { StatCard } from "@/components/stat-card";
@@ -29,12 +30,15 @@ function getTopItems(arr: string[], limit = 8): { name: string; count: number }[
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const { data: employees, isLoading: empLoading } = useQuery<Employee[]>({ queryKey: ["/api/employees"] });
   const { data: projects, isLoading: projLoading } = useQuery<Project[]>({ queryKey: ["/api/projects"] });
   const { data: workOutputs, isLoading: woLoading } = useQuery<WorkOutput[]>({ queryKey: ["/api/work-outputs"] });
   const { data: experiences, isLoading: expLoading } = useQuery<Experience[]>({ queryKey: ["/api/experiences"] });
 
   const isLoading = empLoading || projLoading || woLoading || expLoading;
+
+  const monthKeys = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
 
   const stats = useMemo(() => {
     if (!employees || !projects || !workOutputs || !experiences) return null;
@@ -67,17 +71,17 @@ export default function Dashboard() {
     })).sort((a, b) => b.count - a.count);
 
     const statusCounts = [
-      { name: "Active", value: activeCount },
-      { name: "Remote", value: remoteCount },
-      { name: "On Leave", value: employees.filter(e => e.employmentStatus === "on-leave").length },
-      { name: "Contract", value: employees.filter(e => e.employmentStatus === "contract").length },
+      { name: "active", value: activeCount },
+      { name: "remote", value: remoteCount },
+      { name: "onLeave", value: employees.filter(e => e.employmentStatus === "on-leave").length },
+      { name: "contract", value: employees.filter(e => e.employmentStatus === "contract").length },
     ].filter(s => s.value > 0);
 
     const projectStatusCounts = [
-      { name: "Active", value: projects.filter(p => p.status === "active").length },
-      { name: "Completed", value: projects.filter(p => p.status === "completed").length },
-      { name: "Planning", value: projects.filter(p => p.status === "planning").length },
-      { name: "On Hold", value: projects.filter(p => p.status === "on-hold").length },
+      { name: "active", value: projects.filter(p => p.status === "active").length },
+      { name: "completed", value: projects.filter(p => p.status === "completed").length },
+      { name: "planning", value: projects.filter(p => p.status === "planning").length },
+      { name: "onHold", value: projects.filter(p => p.status === "on-hold").length },
     ].filter(s => s.value > 0);
 
     const outputCategoryCounts = (() => {
@@ -94,7 +98,7 @@ export default function Dashboard() {
         .slice(0, 5)
         .map(([empId, count]) => {
           const emp = employees.find(e => e.id === empId);
-          return { name: emp?.fullName || "Unknown", count, id: empId };
+          return { name: emp?.fullName || t("common.unknown"), count, id: empId };
         });
     })();
 
@@ -114,7 +118,8 @@ export default function Dashboard() {
         .slice(-8)
         .map(([month, count]) => {
           const [y, m] = month.split("-");
-          return { month: `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][parseInt(m) - 1]} ${y.slice(2)}`, count };
+          const monthIdx = parseInt(m) - 1;
+          return { month: `${monthIdx}`, year: y.slice(2), count };
         });
     })();
 
@@ -131,7 +136,7 @@ export default function Dashboard() {
 
   if (isLoading || !stats) {
     return (
-      <PageContainer title="Dashboard" subtitle="Overview of your organization">
+      <PageContainer title={t("dashboard.title")} subtitle={t("dashboard.subtitle")}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-[110px] rounded-md" />)}
         </div>
@@ -145,23 +150,38 @@ export default function Dashboard() {
 
   const maxDivCount = Math.max(...stats.divisionCounts.map(d => d.count));
 
+  const statusCountsDisplay = stats.statusCounts.map(s => ({
+    ...s,
+    displayName: t(`status.${s.name}`),
+  }));
+
+  const projectStatusDisplay = stats.projectStatusCounts.map(s => ({
+    ...s,
+    displayName: t(`status.${s.name}`),
+  }));
+
+  const joinsByMonthDisplay = stats.joinsByMonth.map(j => ({
+    ...j,
+    monthLabel: `${t(`months.${monthKeys[parseInt(j.month)]}`)} ${j.year}`,
+  }));
+
   return (
-    <PageContainer title="Dashboard" subtitle="Overview of your organization">
+    <PageContainer title={t("dashboard.title")} subtitle={t("dashboard.subtitle")}>
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard label="Total Employees" value={stats.totalEmployees} icon={Users} index={0} />
-        <StatCard label="Divisions" value={stats.divisions.length} icon={Building2} index={1} />
-        <StatCard label="Active Projects" value={stats.activeProjects} icon={FolderKanban} index={2} />
-        <StatCard label="Work Outputs" value={stats.totalOutputs} icon={FileText} index={3} />
-        <StatCard label="Active Staff" value={stats.activeCount} icon={Briefcase} description={`${Math.round((stats.activeCount / stats.totalEmployees) * 100)}% of total`} index={4} />
-        <StatCard label="Remote" value={stats.remoteCount} icon={Target} description={`${Math.round((stats.remoteCount / stats.totalEmployees) * 100)}% of total`} index={5} />
-        <StatCard label="Avg. Experience" value={`${stats.avgExp}y`} icon={TrendingUp} description="years per employee" index={6} />
-        <StatCard label="Completed Projects" value={stats.projectStatusCounts.find(p => p.name === "Completed")?.value || 0} icon={BarChart3} index={7} />
+        <StatCard label={t("dashboard.totalEmployees")} value={stats.totalEmployees} icon={Users} index={0} />
+        <StatCard label={t("dashboard.divisions")} value={stats.divisions.length} icon={Building2} index={1} />
+        <StatCard label={t("dashboard.activeProjects")} value={stats.activeProjects} icon={FolderKanban} index={2} />
+        <StatCard label={t("dashboard.workOutputs")} value={stats.totalOutputs} icon={FileText} index={3} />
+        <StatCard label={t("dashboard.activeStaff")} value={stats.activeCount} icon={Briefcase} description={`${Math.round((stats.activeCount / stats.totalEmployees) * 100)}% ${t("common.ofTotal")}`} index={4} />
+        <StatCard label={t("dashboard.remote")} value={stats.remoteCount} icon={Target} description={`${Math.round((stats.remoteCount / stats.totalEmployees) * 100)}% ${t("common.ofTotal")}`} index={5} />
+        <StatCard label={t("dashboard.avgExperience")} value={`${stats.avgExp}y`} icon={TrendingUp} description={t("common.yearsPerEmployee")} index={6} />
+        <StatCard label={t("dashboard.completedProjects")} value={stats.projectStatusCounts.find(p => p.name === "completed")?.value || 0} icon={BarChart3} index={7} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.15 }}>
           <Card className="p-5">
-            <SectionHeader title="Staff by Division" />
+            <SectionHeader title={t("dashboard.staffByDivision")} />
             <div className="h-[220px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stats.divisionCounts} layout="vertical" margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
@@ -177,21 +197,21 @@ export default function Dashboard() {
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.2 }}>
           <Card className="p-5">
-            <SectionHeader title="Employee Status" />
+            <SectionHeader title={t("dashboard.employeeStatus")} />
             <div className="h-[220px] flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={stats.statusCounts} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value" nameKey="name">
-                    {stats.statusCounts.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                  <Pie data={statusCountsDisplay} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value" nameKey="displayName">
+                    {statusCountsDisplay.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                   </Pie>
                   <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e5e5e5" }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="space-y-1.5 ml-2">
-                {stats.statusCounts.map((s, i) => (
+                {statusCountsDisplay.map((s, i) => (
                   <div key={s.name} className="flex items-center gap-2 text-xs">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                    <span className="text-muted-foreground">{s.name}</span>
+                    <span className="text-muted-foreground">{s.displayName}</span>
                     <span className="font-medium">{s.value}</span>
                   </div>
                 ))}
@@ -204,12 +224,12 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.25 }}>
           <Card className="p-5">
-            <SectionHeader title="Hiring Timeline" />
+            <SectionHeader title={t("dashboard.hiringTimeline")} />
             <div className="h-[220px]">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={stats.joinsByMonth} margin={{ left: -10, right: 10, top: 5, bottom: 5 }}>
+                <LineChart data={joinsByMonthDisplay} margin={{ left: -10, right: 10, top: 5, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="monthLabel" tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 10, fill: "#888" }} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e5e5e5" }} />
                   <Line type="monotone" dataKey="count" stroke="#8b7355" strokeWidth={2} dot={{ r: 3, fill: "#8b7355" }} />
@@ -221,7 +241,7 @@ export default function Dashboard() {
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.3 }}>
           <Card className="p-5">
-            <SectionHeader title="Skill Distribution" />
+            <SectionHeader title={t("dashboard.skillDistribution")} />
             <div className="h-[220px]">
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart cx="50%" cy="50%" outerRadius={70} data={stats.radarData}>
@@ -238,12 +258,12 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.35 }}>
           <Card className="p-5">
-            <SectionHeader title="Project Status" />
+            <SectionHeader title={t("dashboard.projectStatus")} />
             <div className="h-[200px] flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={stats.projectStatusCounts} cx="50%" cy="50%" outerRadius={70} dataKey="value" nameKey="name" label={({ name, value }) => `${name}: ${value}`} labelLine={false}>
-                    {stats.projectStatusCounts.map((_, i) => <Cell key={i} fill={COLORS[(i + 4) % COLORS.length]} />)}
+                  <Pie data={projectStatusDisplay} cx="50%" cy="50%" outerRadius={70} dataKey="value" nameKey="displayName" label={({ displayName, value }) => `${displayName}: ${value}`} labelLine={false}>
+                    {projectStatusDisplay.map((_, i) => <Cell key={i} fill={COLORS[(i + 4) % COLORS.length]} />)}
                   </Pie>
                   <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid #e5e5e5" }} />
                 </PieChart>
@@ -254,7 +274,7 @@ export default function Dashboard() {
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.4 }}>
           <Card className="p-5">
-            <SectionHeader title="Output Categories" />
+            <SectionHeader title={t("dashboard.outputCategories")} />
             <div className="h-[200px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={stats.outputCategoryCounts} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
@@ -272,7 +292,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.45 }}>
           <Card className="p-5">
-            <SectionHeader title="Top Contributors" />
+            <SectionHeader title={t("dashboard.topContributors")} />
             <div className="space-y-3">
               {stats.topContributors.map((c, i) => (
                 <Link href={`/employees/${c.id}`} key={c.id}>
@@ -280,7 +300,7 @@ export default function Dashboard() {
                     <span className="text-xs font-medium text-muted-foreground w-4">{i + 1}</span>
                     <EmployeeAvatar name={c.name} photo="" size="sm" />
                     <span className="text-sm flex-1">{c.name}</span>
-                    <Badge variant="secondary" className="text-[10px]">{c.count} outputs</Badge>
+                    <Badge variant="secondary" className="text-[10px]">{t("common.outputs", { count: c.count })}</Badge>
                   </div>
                 </Link>
               ))}
@@ -290,7 +310,7 @@ export default function Dashboard() {
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.5 }}>
           <Card className="p-5">
-            <SectionHeader title="Top Skills" />
+            <SectionHeader title={t("dashboard.topSkills")} />
             <div className="flex flex-wrap gap-2 mb-6">
               {stats.topSkills.map(skill => (
                 <Badge key={skill.name} variant="secondary" data-testid={`badge-skill-${skill.name.toLowerCase().replace(/\s/g, '-')}`}>
@@ -298,7 +318,7 @@ export default function Dashboard() {
                 </Badge>
               ))}
             </div>
-            <SectionHeader title="Top Interests" />
+            <SectionHeader title={t("dashboard.topInterests")} />
             <div className="flex flex-wrap gap-2">
               {stats.topInterests.map(interest => (
                 <Badge key={interest.name} variant="outline" data-testid={`badge-interest-${interest.name.toLowerCase().replace(/\s/g, '-')}`}>

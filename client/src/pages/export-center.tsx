@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { type Employee, type ExportLog } from "@shared/schema";
 import { PageContainer } from "@/components/page-container";
 import { SectionHeader } from "@/components/section-header";
@@ -12,11 +13,11 @@ import { queryClient } from "@/lib/queryClient";
 import { motion } from "framer-motion";
 import { Download, FileSpreadsheet, Users, FolderKanban, FileText, Clock, Filter, Hash } from "lucide-react";
 
-const exportTypeLabels: Record<string, string> = {
+const exportTypeKeys: Record<string, string> = {
   "ats-cv": "ATS CV",
-  "employees-xlsx": "Employees",
-  "projects-xlsx": "Projects",
-  "work-outputs-xlsx": "Work Outputs",
+  "employees-xlsx": "nav.employees",
+  "projects-xlsx": "nav.projects",
+  "work-outputs-xlsx": "nav.workOutputs",
 };
 
 const exportTypeColors: Record<string, string> = {
@@ -26,7 +27,7 @@ const exportTypeColors: Record<string, string> = {
   "work-outputs-xlsx": "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
 };
 
-async function downloadExport(url: string, fallbackName: string, toast: ReturnType<typeof useToast>["toast"]) {
+async function downloadExport(url: string, fallbackName: string, toast: ReturnType<typeof useToast>["toast"], t: (key: string, opts?: Record<string, unknown>) => string) {
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error("Export failed");
@@ -40,13 +41,15 @@ async function downloadExport(url: string, fallbackName: string, toast: ReturnTy
     document.body.removeChild(a);
     URL.revokeObjectURL(blobUrl);
     queryClient.invalidateQueries({ queryKey: ["/api/export-logs"] });
-    toast({ title: "Export complete", description: `${fallbackName} downloaded successfully.` });
+    toast({ title: t("exportCenter.exportComplete"), description: `${fallbackName} ${t("exportCenter.downloadSuccess")}` });
   } catch {
-    toast({ title: "Export failed", description: "Something went wrong generating the file.", variant: "destructive" });
+    toast({ title: t("exportCenter.exportFailed"), description: "", variant: "destructive" });
   }
 }
 
 export default function ExportCenter() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
   const [empDivision, setEmpDivision] = useState("all");
   const [empSkill, setEmpSkill] = useState("all");
   const [exporting, setExporting] = useState<string | null>(null);
@@ -85,43 +88,43 @@ export default function ExportCenter() {
         break;
     }
 
-    await downloadExport(url, fallback, toast);
+    await downloadExport(url, fallback, toast, t);
     setExporting(null);
   };
 
   return (
-    <PageContainer title="Export Center" subtitle="Generate and download HR reports">
+    <PageContainer title={t("exportCenter.title")} subtitle={t("exportCenter.subtitle")}>
       <div className="max-w-4xl space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0 }}>
             <Card className="p-6 h-full flex flex-col" data-testid="export-card-employees">
               <div className="flex items-center gap-2 mb-2">
                 <Users className="w-4 h-4 text-blue-600" />
-                <h3 className="font-serif text-sm font-semibold">Employee Data</h3>
+                <h3 className="font-serif text-sm font-semibold">{t("exportCenter.employeeData")}</h3>
               </div>
-              <p className="text-xs text-muted-foreground mb-4 flex-1">Export employee directory with contact info, skills, education, and certifications.</p>
+              <p className="text-xs text-muted-foreground mb-4 flex-1">{t("exportCenter.employeeDataDesc")}</p>
 
               <div className="space-y-3 mb-4">
                 <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Filter by Division</label>
+                  <label className="text-xs text-muted-foreground mb-1 block">{t("exportCenter.filterDivision")}</label>
                   <Select value={empDivision} onValueChange={setEmpDivision}>
                     <SelectTrigger className="h-8 text-xs" data-testid="select-division-filter">
-                      <SelectValue placeholder="All Divisions" />
+                      <SelectValue placeholder={t("exportCenter.allDivisions")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Divisions</SelectItem>
+                      <SelectItem value="all">{t("exportCenter.allDivisions")}</SelectItem>
                       {divisions.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Filter by Skill</label>
+                  <label className="text-xs text-muted-foreground mb-1 block">{t("exportCenter.filterSkill")}</label>
                   <Select value={empSkill} onValueChange={setEmpSkill}>
                     <SelectTrigger className="h-8 text-xs" data-testid="select-skill-filter">
-                      <SelectValue placeholder="All Skills" />
+                      <SelectValue placeholder={t("exportCenter.allSkills")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Skills</SelectItem>
+                      <SelectItem value="all">{t("exportCenter.allSkills")}</SelectItem>
                       {allSkills.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -136,7 +139,7 @@ export default function ExportCenter() {
                 data-testid="button-export-employees"
               >
                 <FileSpreadsheet className="w-4 h-4 mr-1" />
-                {exporting === "employees" ? "Exporting..." : "Export Employees"}
+                {exporting === "employees" ? t("actions.exporting") : t("exportCenter.exportEmployees")}
               </Button>
             </Card>
           </motion.div>
@@ -145,9 +148,9 @@ export default function ExportCenter() {
             <Card className="p-6 h-full flex flex-col" data-testid="export-card-projects">
               <div className="flex items-center gap-2 mb-2">
                 <FolderKanban className="w-4 h-4 text-emerald-600" />
-                <h3 className="font-serif text-sm font-semibold">Project Data</h3>
+                <h3 className="font-serif text-sm font-semibold">{t("exportCenter.projectData")}</h3>
               </div>
-              <p className="text-xs text-muted-foreground mb-4 flex-1">Export all project information including team members, deliverables, and tools.</p>
+              <p className="text-xs text-muted-foreground mb-4 flex-1">{t("exportCenter.projectDataDesc")}</p>
               <Button
                 size="sm"
                 className="w-full mt-auto"
@@ -156,7 +159,7 @@ export default function ExportCenter() {
                 data-testid="button-export-projects"
               >
                 <FileSpreadsheet className="w-4 h-4 mr-1" />
-                {exporting === "projects" ? "Exporting..." : "Export Projects"}
+                {exporting === "projects" ? t("actions.exporting") : t("exportCenter.exportProjects")}
               </Button>
             </Card>
           </motion.div>
@@ -165,9 +168,9 @@ export default function ExportCenter() {
             <Card className="p-6 h-full flex flex-col" data-testid="export-card-outputs">
               <div className="flex items-center gap-2 mb-2">
                 <FileText className="w-4 h-4 text-amber-600" />
-                <h3 className="font-serif text-sm font-semibold">Work Output Data</h3>
+                <h3 className="font-serif text-sm font-semibold">{t("exportCenter.workOutputData")}</h3>
               </div>
-              <p className="text-xs text-muted-foreground mb-4 flex-1">Export work outputs and deliverables with author and project associations.</p>
+              <p className="text-xs text-muted-foreground mb-4 flex-1">{t("exportCenter.workOutputDataDesc")}</p>
               <Button
                 size="sm"
                 className="w-full mt-auto"
@@ -176,14 +179,14 @@ export default function ExportCenter() {
                 data-testid="button-export-outputs"
               >
                 <FileSpreadsheet className="w-4 h-4 mr-1" />
-                {exporting === "work-outputs" ? "Exporting..." : "Export Work Outputs"}
+                {exporting === "work-outputs" ? t("actions.exporting") : t("exportCenter.exportWorkOutputs")}
               </Button>
             </Card>
           </motion.div>
         </div>
 
         <div>
-          <SectionHeader title="Export History" description="Recent file exports from this session" />
+          <SectionHeader title={t("exportCenter.exportHistory")} description="" />
 
           {logsLoading ? (
             <div className="space-y-3">
@@ -193,8 +196,8 @@ export default function ExportCenter() {
             <Card className="p-8">
               <div className="text-center">
                 <Download className="w-8 h-8 text-muted-foreground/40 mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">No exports yet this session</p>
-                <p className="text-xs text-muted-foreground mt-1">Use the export cards above to generate your first report.</p>
+                <p className="text-sm text-muted-foreground">{t("exportCenter.noExports")}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("exportCenter.noExportsDesc")}</p>
               </div>
             </Card>
           ) : (
@@ -213,12 +216,12 @@ export default function ExportCenter() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="text-sm font-medium truncate" data-testid={`log-filename-${log.id}`}>{log.fileName}</p>
                           <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${exportTypeColors[log.exportType] || "bg-muted text-muted-foreground"}`}>
-                            {exportTypeLabels[log.exportType] || log.exportType}
+                            {exportTypeKeys[log.exportType] === "ATS CV" ? "ATS CV" : t(exportTypeKeys[log.exportType] || log.exportType)}
                           </span>
                         </div>
                         <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{new Date(log.createdAt).toLocaleString()}</span>
-                          <span className="flex items-center gap-1"><Hash className="w-3 h-3" />{log.recordCount} records</span>
+                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{new Date(log.createdAt).toLocaleString(locale)}</span>
+                          <span className="flex items-center gap-1"><Hash className="w-3 h-3" />{t("common.records", { count: log.recordCount })}</span>
                           {log.filtersUsed && Object.keys(log.filtersUsed).length > 0 && (
                             <span className="flex items-center gap-1"><Filter className="w-3 h-3" />{Object.entries(log.filtersUsed).map(([k, v]) => `${k}: ${v}`).join(", ")}</span>
                           )}

@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { useTranslation } from "react-i18next";
 import { type WorkOutput, type Employee, type Project } from "@shared/schema";
 import { PageContainer } from "@/components/page-container";
 import { SearchFilterBar } from "@/components/search-filter-bar";
@@ -24,7 +25,20 @@ const categoryColors: Record<string, string> = {
   Code: "bg-muted text-muted-foreground",
 };
 
+const categoryKeyMap: Record<string, string> = {
+  Documentation: "category.documentation",
+  "Technical Design": "category.technicalDesign",
+  Report: "category.report",
+  Research: "category.research",
+  Creative: "category.creative",
+  Code: "category.code",
+  Presentation: "category.presentation",
+  Other: "category.other",
+};
+
 export default function WorkOutputList() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
@@ -54,12 +68,12 @@ export default function WorkOutputList() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { await apiRequest("DELETE", `/api/work-outputs/${id}`); },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/work-outputs"] }); toast({ title: "Work output deleted" }); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["/api/work-outputs"] }); toast({ title: t("workOutputs.outputDeleted") }); },
   });
 
   if (isLoading) {
     return (
-      <PageContainer title="Work Outputs" subtitle="Browse team deliverables and contributions">
+      <PageContainer title={t("workOutputs.title")} subtitle={t("workOutputs.subtitle")}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-[200px] rounded-md" />)}
         </div>
@@ -69,34 +83,34 @@ export default function WorkOutputList() {
 
   return (
     <PageContainer
-      title="Work Outputs"
-      subtitle={`${outputs?.length || 0} deliverables and contributions`}
+      title={t("workOutputs.title")}
+      subtitle={t("workOutputs.count", { count: outputs?.length || 0 })}
       actions={
         <Link href="/outputs/new">
-          <Button size="sm" data-testid="button-add-output"><Plus className="w-4 h-4 mr-1" /> New Output</Button>
+          <Button size="sm" data-testid="button-add-output"><Plus className="w-4 h-4 mr-1" /> {t("workOutputs.newOutput")}</Button>
         </Link>
       }
     >
       <SearchFilterBar
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search work outputs..."
+        searchPlaceholder={t("workOutputs.searchPlaceholder")}
         filters={[
           {
             key: "category",
-            label: "Category",
+            label: t("workOutputs.filterCategory"),
             value: categoryFilter,
             onChange: setCategoryFilter,
             options: [
-              { label: "All Categories", value: "all" },
-              ...categories.map(c => ({ label: c, value: c })),
+              { label: t("workOutputs.allCategories"), value: "all" },
+              ...categories.map(c => ({ label: t(categoryKeyMap[c] || c), value: c })),
             ],
           },
         ]}
       />
 
       {filtered.length === 0 ? (
-        <EmptyState title="No work outputs found" description="Try adjusting your search or filters." />
+        <EmptyState title={t("employees.emptyTitle")} description={t("employees.emptySubtitle")} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((output, i) => {
@@ -113,7 +127,7 @@ export default function WorkOutputList() {
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <h3 className="font-serif text-sm font-semibold leading-tight" data-testid={`text-output-title-${output.id}`}>{output.title}</h3>
                     <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${categoryColors[output.category] || "bg-muted text-muted-foreground"}`}>
-                      {output.category}
+                      {t(categoryKeyMap[output.category] || output.category)}
                     </span>
                   </div>
 
@@ -122,7 +136,7 @@ export default function WorkOutputList() {
                   <div className="space-y-2 mt-auto">
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Calendar className="w-3 h-3" />
-                      <span>{new Date(output.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                      <span>{new Date(output.date).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" })}</span>
                     </div>
 
                     {project && (
@@ -145,17 +159,17 @@ export default function WorkOutputList() {
 
                     {output.attachmentUrl && (
                       <a href={output.attachmentUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline" data-testid={`link-attachment-${output.id}`}>
-                        <ExternalLink className="w-3 h-3" /> Attachment
+                        <ExternalLink className="w-3 h-3" /> {t("actions.attachment")}
                       </a>
                     )}
                   </div>
 
                   <div className="flex items-center gap-1 mt-3 pt-3 border-t">
                     <Link href={`/outputs/${output.id}/edit`}>
-                      <Button variant="ghost" size="sm" className="h-7 text-xs" data-testid={`button-edit-output-${output.id}`}><Edit className="w-3 h-3 mr-1" />Edit</Button>
+                      <Button variant="ghost" size="sm" className="h-7 text-xs" data-testid={`button-edit-output-${output.id}`}><Edit className="w-3 h-3 mr-1" />{t("actions.edit")}</Button>
                     </Link>
                     <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={() => deleteMutation.mutate(output.id)} data-testid={`button-delete-output-${output.id}`}>
-                      <Trash2 className="w-3 h-3 mr-1" />Delete
+                      <Trash2 className="w-3 h-3 mr-1" />{t("actions.delete")}
                     </Button>
                   </div>
                 </Card>

@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
+import { useTranslation } from "react-i18next";
 import { type Employee } from "@shared/schema";
 import { PageContainer } from "@/components/page-container";
 import { SearchFilterBar } from "@/components/search-filter-bar";
@@ -19,6 +20,8 @@ type SortField = "name" | "joinDate";
 type SortDir = "asc" | "desc";
 
 export default function EmployeeList() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "id" ? "id-ID" : "en-US";
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   const [division, setDivision] = useState("all");
@@ -90,7 +93,7 @@ export default function EmployeeList() {
 
   if (isLoading) {
     return (
-      <PageContainer title="Employees" subtitle="Browse your team directory">
+      <PageContainer title={t("employees.title")} subtitle={t("employees.subtitle")}>
         <div className="space-y-4">
           <Skeleton className="h-9 w-full max-w-sm" />
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -105,13 +108,13 @@ export default function EmployeeList() {
 
   return (
     <PageContainer
-      title="Employees"
-      subtitle={`${employees?.length || 0} team members`}
+      title={t("employees.title")}
+      subtitle={t("employees.count", { count: employees?.length || 0 })}
       actions={
         <Link href="/employees/new">
           <Button data-testid="button-add-employee">
             <UserPlus className="w-4 h-4 mr-2" />
-            Add Employee
+            {t("employees.addEmployee")}
           </Button>
         </Link>
       }
@@ -121,28 +124,28 @@ export default function EmployeeList() {
           <SearchFilterBar
             searchValue={search}
             onSearchChange={setSearch}
-            searchPlaceholder="Search by name, title, division, or skill..."
+            searchPlaceholder={t("employees.searchPlaceholder")}
             filters={[
               {
                 key: "division",
-                label: "Division",
+                label: t("employees.filterDivision"),
                 value: division,
                 options: [
-                  { label: "All Divisions", value: "all" },
+                  { label: t("employees.allDivisions"), value: "all" },
                   ...divisions.map((d) => ({ label: d, value: d })),
                 ],
                 onChange: setDivision,
               },
               {
                 key: "status",
-                label: "Status",
+                label: t("employees.filterStatus"),
                 value: status,
                 options: [
-                  { label: "All Statuses", value: "all" },
-                  { label: "Active", value: "active" },
-                  { label: "Remote", value: "remote" },
-                  { label: "On Leave", value: "on-leave" },
-                  { label: "Contract", value: "contract" },
+                  { label: t("employees.allStatuses"), value: "all" },
+                  { label: t("status.active"), value: "active" },
+                  { label: t("status.remote"), value: "remote" },
+                  { label: t("status.onLeave"), value: "on-leave" },
+                  { label: t("status.contract"), value: "contract" },
                 ],
                 onChange: setStatus,
               },
@@ -158,7 +161,7 @@ export default function EmployeeList() {
               data-testid="button-sort-name"
             >
               <ArrowUpDown className="w-3 h-3 mr-1" />
-              Name
+              {t("employees.sortName")}
             </Button>
             <Button
               variant={sortField === "joinDate" ? "secondary" : "ghost"}
@@ -167,7 +170,7 @@ export default function EmployeeList() {
               data-testid="button-sort-date"
             >
               <ArrowUpDown className="w-3 h-3 mr-1" />
-              Join Date
+              {t("employees.sortJoinDate")}
             </Button>
           </div>
         </div>
@@ -175,12 +178,12 @@ export default function EmployeeList() {
         {filtered.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No employees found"
-            description={hasFilters ? "Try adjusting your search or filters." : "Add your first team member to get started."}
+            title={t("employees.emptyTitle")}
+            description={hasFilters ? t("employees.emptySubtitle") : t("employees.emptyFirstTime")}
             action={
               hasFilters ? (
                 <Button variant="outline" size="sm" onClick={clearFilters} data-testid="button-clear-empty">
-                  Clear Filters
+                  {t("actions.clearFilters")}
                 </Button>
               ) : undefined
             }
@@ -220,7 +223,7 @@ export default function EmployeeList() {
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <Calendar className="w-3 h-3" />
-                          <span>Joined {new Date(employee.joinDate).toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
+                          <span>{t("common.joinedDate", { date: new Date(employee.joinDate).toLocaleDateString(locale, { month: "short", year: "numeric" }) })}</span>
                         </div>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-1">
