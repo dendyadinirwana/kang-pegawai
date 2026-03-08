@@ -1,5 +1,15 @@
 import { z } from "zod";
 
+export const userSchema = z.object({
+  id: z.string(),
+  username: z.string().min(3),
+  password: z.string().min(6),
+});
+
+export const insertUserSchema = userSchema.omit({ id: true });
+export type User = z.infer<typeof userSchema>;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+
 export const employeeSchema = z.object({
   id: z.string(),
   employeeId: z.string(),

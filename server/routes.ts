@@ -1,13 +1,67 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertEmployeeSchema, insertExperienceSchema, insertWorkOutputSchema, insertProjectSchema } from "@shared/schema";
+import { insertEmployeeSchema, insertExperienceSchema, insertWorkOutputSchema, insertProjectSchema, insertUserSchema } from "@shared/schema";
 import * as XLSX from "xlsx";
+import bcrypt from "bcryptjs";
+
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (!req.session.userId) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+  next();
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  app.post("/api/auth/login", async (req, res) => {
+    const parsed = insertUserSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: "Username and password are required" });
+    const { username, password } = parsed.data;
+    const user = await storage.getUserByUsername(username);
+    if (!user) return res.status(401).json({ message: "Invalid username or password" });
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) return res.status(401).json({ message: "Invalid username or password" });
+    req.session.regenerate((err) => {
+      if (err) return res.status(500).json({ message: "Session error" });
+      req.session.userId = user.id;
+      res.json({ id: user.id, username: user.username });
+    });
+  });
+
+  app.post("/api/auth/register", async (req, res) => {
+    const parsed = insertUserSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: "Username (min 3 chars) and password (min 6 chars) are required" });
+    const { username, password } = parsed.data;
+    const existing = await storage.getUserByUsername(username);
+    if (existing) return res.status(409).json({ message: "Username already taken" });
+    const user = await storage.createUser({ username, password });
+    req.session.regenerate((err) => {
+      if (err) return res.status(500).json({ message: "Session error" });
+      req.session.userId = user.id;
+      res.json({ id: user.id, username: user.username });
+    });
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy(() => {
+      res.json({ message: "Logged out" });
+    });
+  });
+
+  app.get("/api/auth/me", (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ message: "Not authenticated" });
+    res.json({ id: req.session.userId });
+  });
+
+  app.use("/api", (req, res, next) => {
+    if (req.path.startsWith("/auth")) return next();
+    requireAuth(req, res, next);
+  });
+
   app.get("/api/employees", async (_req, res) => { res.json(await storage.getEmployees()); });
   app.get("/api/employees/:id", async (req, res) => {
     const e = await storage.getEmployee(req.params.id);

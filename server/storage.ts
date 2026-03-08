@@ -4,10 +4,16 @@ import {
   type WorkOutput, type InsertWorkOutput,
   type Project, type InsertProject,
   type ExportLog, type InsertExportLog,
+  type User, type InsertUser,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserById(id: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+
   getEmployees(): Promise<Employee[]>;
   getEmployee(id: string): Promise<Employee | undefined>;
   createEmployee(employee: InsertEmployee): Promise<Employee>;
@@ -37,6 +43,7 @@ export interface IStorage {
 }
 
 export class MemStorage implements IStorage {
+  private users: Map<string, User>;
   private employees: Map<string, Employee>;
   private experiences: Map<string, Experience>;
   private workOutputs: Map<string, WorkOutput>;
@@ -44,12 +51,32 @@ export class MemStorage implements IStorage {
   private exportLogs: Map<string, ExportLog>;
 
   constructor() {
+    this.users = new Map();
     this.employees = new Map();
     this.experiences = new Map();
     this.workOutputs = new Map();
     this.projects = new Map();
     this.exportLogs = new Map();
     this.seedData();
+    this.seedDefaultUserSync();
+  }
+
+  private seedDefaultUserSync() {
+    const hashed = bcrypt.hashSync("admin123", 10);
+    const id = randomUUID();
+    this.users.set(id, { id, username: "admin", password: hashed });
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(u => u.username === username);
+  }
+  async getUserById(id: string): Promise<User | undefined> { return this.users.get(id); }
+  async createUser(u: InsertUser): Promise<User> {
+    const id = randomUUID();
+    const hashed = await bcrypt.hash(u.password, 10);
+    const user: User = { id, username: u.username, password: hashed };
+    this.users.set(id, user);
+    return user;
   }
 
   async getEmployees(): Promise<Employee[]> { return Array.from(this.employees.values()); }

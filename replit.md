@@ -13,7 +13,7 @@ Internal employee profile and monitoring dashboard built with React, Express, an
 - **Typography**: Playfair Display (headings), Inter (body text)
 - **Design**: claude.ai-inspired — minimal, editorial, spacious, premium, warm earthy palette
 - **Dark Mode**: Class-based dark mode toggle (default: dark). ThemeProvider context + useTheme hook. Warm brown/amber palette in dark, warm cream/tan in light. Toggle in sidebar footer.
-- **No authentication** — internal-only app
+- **Authentication**: Session-based login with username/password (bcryptjs hashing, express-session). Default user: admin/admin123. Registration supported.
 
 ## Project Structure
 ```
@@ -23,6 +23,10 @@ client/src/
     app-sidebar.tsx  # Navigation sidebar with dark mode toggle
     theme-provider.tsx # ThemeProvider context + useTheme hook for dark/light mode
     page-container.tsx # Page layout wrapper
+  hooks/
+    use-auth.ts      # Auth state hook (useAuth)
+  pages/
+    auth-page.tsx    # Login/register page
     stat-card.tsx    # Dashboard stat cards
     section-header.tsx # Section headers
     employee-avatar.tsx # Avatar with color-coded initials (xs/sm/md/lg/xl)
@@ -52,6 +56,11 @@ shared/
 ```
 
 ## API Endpoints
+- `POST /api/auth/login` — login with { username, password }
+- `POST /api/auth/register` — register with { username, password }
+- `POST /api/auth/logout` — destroy session
+- `GET /api/auth/me` — get current user or 401
+- All other `/api/*` routes require authentication (401 if not logged in)
 - `GET/POST /api/employees`, `GET/PATCH/DELETE /api/employees/:id`
 - `GET/POST /api/experiences`, `GET/PATCH/DELETE /api/experiences/:id` (supports ?employeeId filter)
 - `GET/POST /api/work-outputs`, `GET/PATCH/DELETE /api/work-outputs/:id` (supports ?employeeId filter)
@@ -63,6 +72,7 @@ shared/
 - `GET /api/exports/ats-cv/:employeeId` — ATS CV XLSX export for a specific employee
 
 ## Data Models
+- **User**: id, username, password (hashed with bcryptjs)
 - **Employee**: employeeId, fullName, profilePhoto, email, phone, title, division, employmentStatus, workLocation, joinDate, bio, skills[], interests[], tools[], languages[], education[], certifications[], linkedIn, portfolio, atsSummary
 - **Experience**: employeeId, company, role, startDate, endDate?, description, achievements[]
 - **WorkOutput**: employeeId, title, category, description, date, projectId?, attachmentUrl?, contributionSummary
